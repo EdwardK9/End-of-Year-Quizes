@@ -23,6 +23,63 @@ sound.onclick=()=>{
   if(music.paused){localStorage.setItem('muted','no');playTheme()}
   else{localStorage.setItem('muted','yes');music.pause()}
 }
+const clipSlots = {2026:[5,13,20,27,35]}
+const clips = new Map()
+let resumeTheme=false
+function clipSetup(year){
+  const slots=clipSlots[year]||[]
+  if(!slots.length)return ''
+  return `<details style="margin:18px 0" id="videos" ${game.querySelector('#videos')?.open?'open':''}>
+    <summary style="cursor:pointer">🎬 Music videos · <span id="loaded">${clips.size}</span> / ${slots.length}</summary>
+    <p>Choose videos on this device before starting. Use MP4 files named Q05, Q13, Q20, Q27 and Q35 to load them together. Refreshing clears them.</p>
+    <button type="button" class="secondary" id="bulk">Choose videos</button>
+    <p id="clipNotice" role="status"></p>
+    ${slots.map(n=>`<div class="row"><span>Question ${n}</span><button class="primary" data-slot="${n}">${clips.has(n)?'✓ Replace':'Add video'}</button></div>`).join('')}
+  </details>`
+}
+function chooseVideos(n){
+  const input=document.createElement('input')
+  input.type='file'
+  input.accept='video/*'
+  input.multiple=!n
+  input.onchange=()=>{
+    let skipped=0
+    for(const file of input.files){
+      const number=n||Number(file.name.match(/^q?0*(\d+)(?=[ ._-])/i)?.[1])
+      if(!clipSlots[state.year]?.includes(number)){skipped++;continue}
+      if(clips.has(number))URL.revokeObjectURL(clips.get(number))
+      clips.set(number,URL.createObjectURL(file))
+      const button=game.querySelector('[data-slot="'+number+'"]')
+      if(button)button.textContent='✓ Replace'
+    }
+    const loaded=game.querySelector('#loaded')
+    if(loaded){
+      loaded.textContent=clips.size
+      game.querySelector('#clipNotice').textContent=skipped?'Some names did not match. Add those videos individually.':''
+    }
+  }
+  input.click()
+}
+function updateVideo(url){
+  const player=game.querySelector('#clip')
+  if(!url||!player){
+    if(resumeTheme){resumeTheme=false;playTheme()}
+    return
+  }
+  resumeTheme=!music.paused
+  music.pause()
+  sound.hidden=true
+  player.onerror=()=>{
+    player.hidden=true
+    game.querySelector('#videoHint').textContent='Video unavailable. Use the clue below.'
+  }
+  player.src=url
+  player.play().catch(()=>{
+    if(player.isConnected&&!player.error)game.querySelector('#videoHint').textContent='Press play on the video to start.'
+  })
+  player.onplaying=()=>{if(player.isConnected)game.querySelector('#videoHint').textContent=''}
+}
+
 const code=params.get('room')
 if(code) session=JSON.parse(sessionStorage.getItem('room'+code)||'null')
 if(session) send('view')
@@ -47,6 +104,8 @@ function join(){
   game.querySelector('form').onsubmit=e=>{e.preventDefault();send('join',{name:document.querySelector('#name').value,code:document.querySelector('#pin').value})}
 }
 game.onclick=async e=>{
+  if(e.target.id==='bulk')return chooseVideos()
+  if(e.target.dataset.slot)return chooseVideos(Number(e.target.dataset.slot))
   const b=e.target.closest('[data-action]')
   if(!b)return
   const a=b.dataset.action
@@ -122,6 +181,8 @@ function tick(){
     if(active&&sec<=5&&sec>0) animate(clock,[{transform:'scale(1.24)'},{transform:'scale(1)'}],300)
   }
   if(!ms){
+    const player=game.querySelector('#clip')
+    if(player&&!player.paused)player.pause()
     game.querySelectorAll('.choice:enabled').forEach(el=>el.disabled=true)
     const feedback=document.querySelector('#feedback')
     if(feedback&&active&&!state.host&&feedback.textContent!=='Time’s up'){
@@ -150,12 +211,13 @@ function render(last){
       <span>${phase==='lobby'?'Ready':(rise>0?'<em>↑ '+rise+'</em> ':'')+'<b class="points">'+p.score+'</b> pts'}</span></div>`
   }).join('')
   const invite=`<a href="/?join=${code}" target="_blank" rel="noopener">Play along in a new tab ↗</a>`
+  const clip=host&&phase==='open'&&remaining>0&&clips.get(index+1)
   let body=''
   if(phase==='lobby'){
     body=`<div class="center"><p>${host?'Join at '+escapeHTML(location.host)+' with PIN':'You’re in! Game PIN'}</p>
       <div class="big">${code}</div><p>${year} · ${total} questions · 100 points per correct answer</p>
       ${host?invite:'<span class="waiting">Waiting for the host</span>'}</div>
-      <h3>Players (${players.length})</h3>${ranks}
+      ${host?clipSetup(year):''}<h3>Players (${players.length})</h3>${ranks}
       ${host?`<div class="buttons">${button('copy','Copy join link','secondary')}${button('next','Start game →')}</div>`:''}`
   }else if(phase==='final'){
     body=`<div class="center"><div class="icon">🏆</div><h2>Final scores</h2>${podium(players)}<p class="gold">${players.filter(p=>p.score===players[0].score).map(p=>escapeHTML(p.name)).join(' & ')||'Quiz complete!'}</p></div>${ranks}<p><a href="/">Back to home</a></p>`
@@ -165,14 +227,16 @@ function render(last){
     body=`<div class="row"><span>Question ${index+1} / ${total}</span><span class="icon">${escapeHTML(q.icon||'🎉')}</span>
       ${result?'<b>Answer</b>':'<b class="gold" id="clock"></b>'}</div>
       ${result?'':'<div class="track"><div></div></div>'}
-      ${q.image&&host?`<img alt="" src="${escapeHTML(q.image)}">`:''}
+      ${clip?'<video id="clip" playsinline controls aria-label="Music question video" style="display:block;width:100%;max-height:32vh;background:#100e21;border-radius:16px"></video><div id="videoHint" role="status"></div>':q.image&&host?`<img alt="" src="${escapeHTML(q.image)}">`:''}
       <h2 class="prompt">${escapeHTML(q.question)}</h2><div class="buttons">${options}</div>
       <div class="row summary"><p id="${host?'count':'feedback'}" role="status">${host?count+' / '+players.length+' answered':result?(pick===q.answer?'Correct! +100':pick==null?'Time’s up':'Unlucky!'):pick!=null?'✓ Locked in':remaining?'Tap your answer':'Time’s up'}</p>
       ${host?(result?button('next',index+1===total?'Final scores':'Next question →'):button('reveal','Reveal answer')): '<span class="score"><b class="points">'+score+'</b> pts</span>'}</div>
       ${result?'<h3>Leaderboard</h3>'+ranks:''}`
   }
+  game.querySelector('#clip')?.pause()
   game.className=phase+(phase==='open'&&pick!=null?' locked':'')
   game.innerHTML=`<div class="panel"><div class="row brand"><span>${host?'HOST':'PLAYER'} · ${year}</span><span>PIN ${code}</span></div>${body}</div>`
+  updateVideo(clip)
   const fresh=last?.index!==index||last?.phase!==phase
   if(fresh&&phase==='open'){
     game.classList.add('enter')
