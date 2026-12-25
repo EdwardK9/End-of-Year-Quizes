@@ -154,7 +154,7 @@ function clipSetup(year,open=false){
   if(String(year)!=='2026')return ''
   return `<details id="videos" ${open?'open':''}>
     <summary>♫ &nbsp; Song rounds <span>${clips.size} / 7 linked</span></summary>
-    <p>Paste a numbered list with slide labels in any order, or seven plain links in slide order (6, 14, 21, 28, 36, 44, 49). Markdown links work too. Titles stay hidden here. YouTube may show them during play.</p>
+    <p>Paste a numbered list with slide labels in any order, or seven plain links in slide order (6, 14, 21, 28, 36, 44, 49). Markdown links work too. YouTube titles can appear in the separate music window. Keep it off the shared display.</p>
     <textarea id="batch" rows="3" placeholder="Paste all seven YouTube links here" aria-label="Seven song links"></textarea>
     <div class="buttons"><button class="primary" id="import">Save seven links</button><button class="secondary" id="bulk">Choose local files</button></div>
     <p id="clipNotice" role="status"></p>
@@ -192,7 +192,71 @@ function videoWindow(clip,n){
     `<iframe title="Question video" id="youtube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(clip)}?autoplay=1&amp;playsinline=1&amp;rel=0&amp;start=${start}&amp;end=${start+25}"></iframe>`
   return `<section class="screen">${player}<small id="videoHint">If playback is blocked, press play or use the clue.</small></section>`
 }
+// Keep YouTube's complete player in a dedicated host window.
+// Only neutral artwork and local audio controls belong on the shared screen.
+let deck=null
+let playingRound=null
+function deckReady(){
+  try{return !!(deck&&!deck.closed&&deck.document.getElementById('deck'))}
+  catch{return false}
+}
+function stopDeck(){
+  if(playingRound===null)return
+  playingRound=null
+  if(deckReady())deck.document.getElementById('deck').textContent='Waiting for the next song…'
+}
+function startDeck(clip,n){
+  if(!deckReady())return
+  const target=deck.document.getElementById('deck')
+  target.innerHTML=videoWindow(clip,n)
+  playingRound=n
+}
+function openDeck(){
+  if(!deckReady()){
+    playingRound=null
+    deck=window.open('','_blank','popup,width=640,height=450')
+    if(!deck){notice.textContent='Allow pop-ups for this site, then try again.';return}
+    const doc=deck.document
+    doc.title='Quiz • Private music player'
+    doc.body.style.cssText='background:#17132c;color:white;font:18px system-ui;text-align:center;padding:12px'
+    doc.body.innerHTML='<style>iframe{display:block;width:100%;height:clamp(200px,65vh,480px);margin:14px auto;border:0}small{color:#b6ede4}</style><strong>Private music player</strong><p>Keep this window off the shared display.</p><div id="deck">Waiting for the next song…</div>'
+  }
+  deck.focus()
+  if(state.phase==='open'&&state.question?.song&&deadline>Date.now()&&playingRound!==state.index+1){
+    const clip=clips.get(state.index+1)
+    if(clip&&!clip.startsWith('blob:'))startDeck(clip,state.index+1)
+  }
+  syncDeckLabel()
+}
+function syncDeckLabel(){
+  const btn=game.querySelector('#openDeck')
+  if(!btn)return
+  const label=deckReady()?'Music window ready ↗':'Open music window ↗'
+  if(btn.textContent!==label)btn.textContent=label
+}
+window.addEventListener('pagehide',()=>{
+  stopDeck()
+  if(deckReady())deck.close()
+})
+setInterval(syncDeckLabel,900)
+function playerButton(){
+  return '<button id="openDeck" class="secondary">'+(deckReady()?'Music window ready ↗':'Open music window ↗')+'</button>'
+}
+function mysteryTrack(clip){
+  const local=clip.startsWith('blob:')
+  const bars=Array.from({length:27},(_,i)=>{
+    const height=18+Math.round(46*Math.abs(Math.sin(i*1.9))*Math.sin((i+1)*Math.PI/28))
+    return '<i style="width:2%;height:'+height+'px;border-radius:20px;background:linear-gradient(#ffe28d,#8df3db)"></i>'
+  }).join('')
+  return `<section class="screen" style="border:1px solid #766aa5;background:radial-gradient(ellipse at top,#49306e,#14132e);padding:20px;border-radius:18px">
+    <strong style="letter-spacing:.16em;color:#ffe298">MYSTERY TRACK · ${slots.indexOf(state.index+1)+1} / ${slots.length}</strong>
+    <div id="wave" aria-hidden="true" style="height:88px;display:flex;align-items:center;justify-content:center;gap:1.3%">${bars}</div>
+    ${local?'<audio id="clip" style="max-width:100%" controls aria-label="Play mystery track"></audio>':playerButton()}
+    <small id="videoHint">${local?'':'Keep the player off the shared screen. It may show the answer.'}</small>
+  </section>`
+}
 function updateVideo(url){
+  stopDeck()
   if(!url){
     if(resumeTheme){resumeTheme=false;playTheme()}
     return
@@ -200,6 +264,14 @@ function updateVideo(url){
   resumeTheme=resumeTheme||!music.paused
   music.pause()
   sound.hidden=true
+  if(state.question.song){
+    if(!reduced())game.querySelectorAll('#wave i').forEach((bar,i)=>{
+      bar.animate([{transform:'scaleY(.28)'},{transform:'scaleY(1)'}],{
+        duration:260+(i*83)%360,delay:-i*75,direction:'alternate',iterations:Infinity
+      })
+    })
+    if(!url.startsWith('blob:'))startDeck(url,state.index+1)
+  }
   const player=game.querySelector('#clip')
   if(!player)return
   const hint=game.querySelector('#videoHint')
@@ -246,6 +318,7 @@ game.onchange=e=>{
   }
 }
 game.onclick=async e=>{
+  if(e.target.id==='openDeck')return openDeck()
   if(e.target.id==='demo')return soundCheck()
   if(e.target.id==='import')return importLinks()
   if(e.target.dataset.clear){assign(Number(e.target.dataset.clear),null);return refreshSetup('Clip cleared.')}
@@ -328,13 +401,13 @@ function tick(){
     if(active&&sec<=5&&sec>0) animate(clock,[{transform:'scale(1.24)'},{transform:'scale(1)'}],300)
   }
   if(!ms){
+    stopDeck()
+    game.querySelector('#clip')?.pause()
     const screen=game.querySelector('.screen')
     if(screen){
       screen.closest('.stage')?.classList.remove('visual')
       screen.remove()
     }
-    const player=game.querySelector('#clip')
-    if(player&&!player.paused)player.pause()
     game.querySelectorAll('.choice:enabled').forEach(el=>el.disabled=true)
     const feedback=document.querySelector('#feedback')
     if(feedback&&active&&!state.host&&feedback.textContent!=='Time’s up'){
@@ -369,6 +442,7 @@ function render(last){
     body=`<div class="center"><p>${host?'Join at '+escapeHTML(location.host)+' with PIN':'You’re in! Game PIN'}</p>
       <div class="big">${code}</div><p>${year} · ${total} questions · 100 points per correct answer</p>
       ${host?invite:'<span class="waiting">Waiting for the host</span>'}</div>
+      ${host&&String(year)==='2026'?`<div class="center" style="margin-top:20px">${playerButton()}<p>For YouTube songs, move this separate window to a private display before starting. For one screen, choose local files for audio-only play.</p></div>`:''}
       ${host?clipSetup(year):''}<h3>Players (${players.length})</h3>${ranks}
       ${host?`<div class="buttons">${button('copy','Copy join link','secondary')}${button('next','Start game →')}</div>`:''}`
   }else if(phase==='final'){
@@ -380,7 +454,7 @@ function render(last){
       ${result?'<b>Answer</b>':'<b class="gold" id="clock"></b>'}</div>
       ${result?'':'<div class="track"><div></div></div>'}
       <div class="stage ${clip||q.image?'visual':''}">
-      ${clip?videoWindow(clip,index+1):q.image?`<img alt="" src="${escapeHTML(q.image)}">`:''}
+      ${clip?(q.song?mysteryTrack(clip):videoWindow(clip,index+1)):q.image?`<img alt="" src="${escapeHTML(q.image)}">`:''}
       <div>${q.song||q.video?`<span class="type">${q.song?'♫ MUSIC ROUND':'▶ SCREEN ROUND'}</span>`:''}
       <h2 class="prompt">${escapeHTML(q.question)}</h2></div></div><div class="buttons">${options}</div>
       <div class="row summary"><p id="${host?'count':'feedback'}" role="status">${host?count+' / '+players.length+' answered':result?(pick===q.answer?'Correct! +100':pick==null?'Time’s up':'Unlucky!'):pick!=null?'✓ Locked in':remaining?'Tap your answer':'Time’s up'}</p>
@@ -468,6 +542,7 @@ setMotion(localStorage.getItem('still')==='yes')
 motion.onclick=()=>{
   const off=!document.body.classList.contains('still')
   setMotion(off)
+  if(off)game.querySelectorAll('#wave i').forEach(bar=>bar.getAnimations().forEach(a=>a.cancel()))
   localStorage.setItem('still',off?'yes':'no')
   if(off) document.querySelectorAll('.confetti').forEach(b=>b.remove())
 }
