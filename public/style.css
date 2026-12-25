@@ -10,3 +10,57 @@ input,select{margin:6px 0 16px}button{min-height:54px}button:disabled{cursor:def
 img{width:100%;height:160px;object-fit:cover;border-radius:12px}a{color:#94e2d7}
 #clock{font-size:1.6rem;font-variant-numeric:tabular-nums}#status{text-align:center}
 @media(max-width:500px){.choice{padding:13px}.panel{padding:18px}.wrap{padding-top:3vh}.buttons{gap:8px}}
+
+/* Live stage */
+body{background-attachment:fixed}
+.wrap{position:relative;isolation:isolate}
+.panel{background:linear-gradient(125deg,#322e51ee,#231e41e8);border-color:#d4caff38}
+.track{height:8px;background:#141129;border-radius:9px;overflow:hidden;margin:6px 0 20px}
+.track div{height:100%;transform:scaleX(var(--left,1));transform-origin:left;background:linear-gradient(90deg,#65e8d4,#c8fff4);transition:transform .09s linear;border-radius:9px}
+.urgent .track div{background:#ff718e}
+.urgent #clock{color:#ff91aa}
+#clock{min-width:3ch;text-align:right}
+#game .choice{--accent:#ff91aa;--shade:#70304f;min-width:0;min-height:72px;background:linear-gradient(110deg,var(--shade),#292545);border:1px solid color-mix(in srgb,var(--accent) 57%,transparent);box-shadow:0 4px 0 #110e2488;transition:transform .16s,filter .2s,opacity .22s}
+#game .choice:nth-child(2){--accent:#82d7ff;--shade:#204f7c}
+#game .choice:nth-child(3){--accent:#ffd477;--shade:#70442a}
+#game .choice:nth-child(4){--accent:#c7acff;--shade:#513394}
+.choice b,.place{display:inline-grid;place-items:center;width:2.2em;height:2.2em;flex:none;background:var(--accent,#524b7d);color:#191430;border-radius:11px;font-weight:900}
+.choice strong{margin-left:auto;font-size:1.3em}
+.choice span{min-width:0;text-align:left}
+#game .choice:enabled:hover{transform:translateY(-3px);filter:brightness(1.23)}
+#game .choice:active,#game .sending{transform:scale(.96);filter:brightness(1.38)}
+#game .choice.picked{outline:3px solid #fff;animation:pop .35s both}
+#game.locked .choice:not(.picked),#game.result .choice:not(.correct,.picked){opacity:.58;filter:saturate(.3)}
+#game .choice.correct{--accent:#74ffd1;background:#10594c;outline:2px solid var(--accent);animation:pop .45s both}
+#game.result .picked:not(.correct){background:#752e47;outline-color:#ff91aa;animation:shake .36s}
+.enter .prompt,.enter .choice{animation:arrive .36s calc(50ms * var(--i,0)) backwards}
+.enter .icon,.final .icon,.result #feedback{animation:pop .5s}
+.summary{font-weight:750;margin-top:10px}
+.score,.place{color:#ffda83;font-variant-numeric:tabular-nums}
+.locked #feedback,.rank em{color:#89ecd8;font-style:normal}
+.waiting:after{content:'•••';letter-spacing:4px;margin-left:8px;animation:pulse 1s alternate infinite}
+.rank strong{min-width:0;overflow-wrap:anywhere;max-width:70%}
+.result .rank,.final .rank{animation:arrive .34s calc(var(--order)*55ms) backwards}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin-top:24px}
+.podium>div{width:31%;overflow-wrap:anywhere;animation:arrive .55s calc((3 - var(--place))*260ms) backwards}
+.podium small{display:block;margin:5px 0 10px}
+.podium>div>div{height:calc(155px - var(--place)*33px);background:linear-gradient(#8678c8,#433773);border-radius:16px 16px 0 0;font-weight:900;font-size:2rem;padding:8px}
+.podium>div:first-child>div{background:linear-gradient(#ffe29b,#e89537);color:#422514}
+.confetti{position:fixed;pointer-events:none;left:50%;top:46%;width:8px;height:14px;z-index:5;border-radius:2px}
+.motion,.sound{background:#211e40;color:#d7d4f7;font-size:.85rem;min-height:38px;padding:9px 15px;border:1px solid #ffffff26}
+.motion{display:block;margin:auto}
+.sound{margin:14px auto 0;display:block}
+@keyframes arrive{from{opacity:.25;transform:translateY(13px)}to{opacity:1;transform:none}}
+@keyframes pulse{to{opacity:.25}}
+@keyframes pop{0%{transform:scale(.93)}55%{transform:scale(1.035)}100%{transform:none}}
+@keyframes shake{25%,75%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
+@media(max-width:540px){
+ .wrap{width:94vw;padding-top:16px}.panel{margin-top:14px;padding:16px}
+ .row{padding:6px 0}.icon{font-size:2rem}.brand{font-size:.68rem}
+ .prompt{font-size:clamp(1.2rem,5.4vw,1.65rem);margin:16px 0}
+ #game .choice{min-height:56px;padding:10px}.buttons{gap:10px;margin-top:14px}
+ .summary p{margin:6px 0}#status:empty{display:none}.motion{margin-top:14px}
+}
+.still *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.motion{display:none}}
+.sound[hidden]{display:none}

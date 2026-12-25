@@ -3,6 +3,26 @@ const params=new URLSearchParams(location.search)
 const escapeHTML=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const button=(action,label,style='primary')=>`<button class="${style}" data-action="${action}">${label}</button>`
 let state, session, busy=false, timer, deadline=0, previous=''
+const music=new Audio()
+music.loop=true
+music.volume=.28
+const sound=document.createElement('button')
+sound.className='sound'
+sound.hidden=true
+document.querySelector('header').append(sound)
+function musicLabel(){
+  sound.textContent=music.paused?'♫ Play music':'♫ Mute music'
+  sound.setAttribute('aria-pressed',String(!music.paused))
+}
+music.onplay=music.onpause=musicLabel
+function playTheme(){
+  if(!music.src) music.src='/theme.mp3'
+  music.play().catch(musicLabel)
+}
+sound.onclick=()=>{
+  if(music.paused){localStorage.setItem('muted','no');playTheme()}
+  else{localStorage.setItem('muted','yes');music.pause()}
+}
 const code=params.get('room')
 if(code) session=JSON.parse(sessionStorage.getItem('room'+code)||'null')
 if(session) send('view')
@@ -30,16 +50,24 @@ game.onclick=async e=>{
   const b=e.target.closest('[data-action]')
   if(!b)return
   const a=b.dataset.action
+  if(a==='create'&&localStorage.getItem('muted')!=='yes')playTheme()
   if(a==='joinForm')return join()
   if(a==='copy'){
     try{await navigator.clipboard.writeText(location.origin+'/?join='+state.code);b.textContent='Copied!'}catch{notice.textContent=location.origin+'/?join='+state.code}
     return
   }
+  if(a==='answer'){
+    b.classList.add('sending')
+    game.querySelectorAll('.choice').forEach(el=>el.disabled=true)
+  }
   send(a,{year:document.querySelector('#year')?.value,pick:Number(b.dataset.pick)})
 }
 async function send(action,extra={}){
   if(busy){
-    if(action!=='view') setTimeout(()=>send(action,extra),120)
+    if(action!=='view'){
+      const index=state?.index
+      setTimeout(()=>{if(index===state?.index) send(action,extra)},100)
+    }
     return
   }
   busy=true
@@ -58,12 +86,19 @@ async function send(action,extra={}){
       history.replaceState(null,'','/?room='+data.code)
     }
     notice.textContent=''
+    const last=state
     state=data
     deadline=Date.now()+data.remaining
-    const key=JSON.stringify({...data,remaining:data.remaining>0})
-    if(key!==previous){render();previous=key}
+    const key=JSON.stringify([data.phase,data.index,data.pick,data.phase==='open'?null:data.players])
+    if(key!==previous){render(last);previous=key}
     tick()
-  }catch(e){notice.textContent=e.message}
+    const count=game.querySelector('#count')
+    if(count)count.textContent=data.count+' / '+data.players.length+' answered'
+  }catch(e){
+    notice.textContent=e.message
+    if(action==='create')music.pause()
+    if(action==='answer'&&state?.phase==='open') previous=''
+  }
   finally{
     busy=false
     if(session&&state?.phase!=='final')timer=setTimeout(()=>send('view'),1400)
@@ -71,33 +106,144 @@ async function send(action,extra={}){
 }
 function tick(){
   const clock=document.querySelector('#clock')
-  if(clock)clock.textContent=Math.max(0,Math.ceil((deadline-Date.now())/1000))+'s'
+  if(!clock)return
+  const ms=Math.max(0,deadline-Date.now())
+  const sec=Math.ceil(ms/1000)
+  const active=state.pick==null
+  if(state.host){
+    const rate=ms>0&&ms<5000?1.15:1
+    if(music.playbackRate!==rate)music.playbackRate=rate
+    music.volume=ms>0?.3:.08
+  }
+  game.style.setProperty('--left',Math.min(1,ms/((state.question.seconds||30)*1000)))
+  game.classList.toggle('urgent',active&&sec<=5&&sec>0)
+  if(clock.textContent!==sec+'s'){
+    clock.textContent=sec+'s'
+    if(active&&sec<=5&&sec>0) animate(clock,[{transform:'scale(1.24)'},{transform:'scale(1)'}],300)
+  }
+  if(!ms){
+    game.querySelectorAll('.choice:enabled').forEach(el=>el.disabled=true)
+    const feedback=document.querySelector('#feedback')
+    if(feedback&&active&&!state.host&&feedback.textContent!=='Time’s up'){
+      feedback.textContent='Time’s up'
+      animate(feedback,[{transform:'scale(.9)'},{transform:'scale(1)'}],260)
+    }
+  }
 }
-setInterval(tick,200)
-function render(){
+setInterval(tick,80)
+function render(last){
   const {phase,host,code,players,index,total,question:q,count,pick,score,remaining,year}=state
   const result=phase==='result'
-  const ranks=players.map((p,i)=>`<div class="row rank"><strong>${phase==='lobby'?'✦':1+players.findIndex(o=>o.score===p.score)} &nbsp; ${escapeHTML(p.name)}</strong><span>${phase==='lobby'?'Ready':p.score+' pts'}</span></div>`).join('')
+  sound.hidden=!host
+  if(!host&&!music.paused)music.pause()
+  if(host){
+    musicLabel()
+    music.playbackRate=1
+    music.volume=result?.14:.28
+  }
+  const ranks=players.map((p,i)=>{
+    const place=1+players.findIndex(o=>o.score===p.score)
+    const old=last?.players.findIndex(o=>o.name===p.name)??-1
+    const rise=old-i
+    return `<div class="row rank" style="--order:${Math.min(i,7)}">
+      <strong><span class="place">${phase==='lobby'?'✦':place}</span> ${escapeHTML(p.name)}</strong>
+      <span>${phase==='lobby'?'Ready':(rise>0?'<em>↑ '+rise+'</em> ':'')+'<b class="points">'+p.score+'</b> pts'}</span></div>`
+  }).join('')
   const invite=`<a href="/?join=${code}" target="_blank" rel="noopener">Play along in a new tab ↗</a>`
   let body=''
   if(phase==='lobby'){
     body=`<div class="center"><p>${host?'Join at '+escapeHTML(location.host)+' with PIN':'You’re in! Game PIN'}</p>
       <div class="big">${code}</div><p>${year} · ${total} questions · 100 points per correct answer</p>
-      ${host?invite:'Waiting for the host to start…'}</div>
+      ${host?invite:'<span class="waiting">Waiting for the host</span>'}</div>
       <h3>Players (${players.length})</h3>${ranks}
       ${host?`<div class="buttons">${button('copy','Copy join link','secondary')}${button('next','Start game →')}</div>`:''}`
   }else if(phase==='final'){
-    body=`<div class="center"><div class="icon">🏆</div><h2>Final scores</h2><p class="gold">${players.filter(p=>p.score===players[0].score).map(p=>escapeHTML(p.name)).join(' & ')||'Quiz complete!'}</p></div>${ranks}<p><a href="/">Back to home</a></p>`
+    body=`<div class="center"><div class="icon">🏆</div><h2>Final scores</h2>${podium(players)}<p class="gold">${players.filter(p=>p.score===players[0].score).map(p=>escapeHTML(p.name)).join(' & ')||'Quiz complete!'}</p></div>${ranks}<p><a href="/">Back to home</a></p>`
   }else{
     const locked=result||host||pick!=null||remaining<=0
-    const options=q.choices.map((c,i)=>`<button class="choice ${pick===i?'picked':''} ${q.answer===i?'correct':''}" data-action="answer" data-pick="${i}" ${locked?'disabled':''}><b>${'ABCD'[i]}</b>${escapeHTML(c)} ${q.answer===i?'✓':''}</button>`).join('')
+    const options=q.choices.map((c,i)=>`<button style="--i:${i}" class="choice ${pick===i?'picked':''} ${q.answer===i?'correct':''}" data-action="answer" data-pick="${i}" ${locked?'disabled':''}><b>${'ABCD'[i]}</b><span>${escapeHTML(c)}</span>${q.answer===i?'<strong>✓</strong>':result&&pick===i?'<strong>✕</strong>':''}</button>`).join('')
     body=`<div class="row"><span>Question ${index+1} / ${total}</span><span class="icon">${escapeHTML(q.icon||'🎉')}</span>
       ${result?'<b>Answer</b>':'<b class="gold" id="clock"></b>'}</div>
+      ${result?'':'<div class="track"><div></div></div>'}
       ${q.image&&host?`<img alt="" src="${escapeHTML(q.image)}">`:''}
-      <h2>${escapeHTML(q.question)}</h2><div class="buttons">${options}</div>
-      <div class="row"><p>${host?count+' / '+players.length+' answered':result?(pick===q.answer?'+100 points!':'No points this time'):pick!=null?'Answer locked in':remaining?'Tap your answer':'Time’s up'}</p>
-      ${host?(result?button('next',index+1===total?'Final scores':'Next question →'):button('reveal','Reveal answer')):score+' pts'}</div>
+      <h2 class="prompt">${escapeHTML(q.question)}</h2><div class="buttons">${options}</div>
+      <div class="row summary"><p id="${host?'count':'feedback'}" role="status">${host?count+' / '+players.length+' answered':result?(pick===q.answer?'Correct! +100':pick==null?'Time’s up':'Unlucky!'):pick!=null?'✓ Locked in':remaining?'Tap your answer':'Time’s up'}</p>
+      ${host?(result?button('next',index+1===total?'Final scores':'Next question →'):button('reveal','Reveal answer')): '<span class="score"><b class="points">'+score+'</b> pts</span>'}</div>
       ${result?'<h3>Leaderboard</h3>'+ranks:''}`
   }
+  game.className=phase+(phase==='open'&&pick!=null?' locked':'')
   game.innerHTML=`<div class="panel"><div class="row brand"><span>${host?'HOST':'PLAYER'} · ${year}</span><span>PIN ${code}</span></div>${body}</div>`
+  const fresh=last?.index!==index||last?.phase!==phase
+  if(fresh&&phase==='open'){
+    game.classList.add('enter')
+    window.scrollTo(0,0)
+  }
+  if(fresh&&(result||phase==='final')){
+    if((result&&pick===q.answer)||(phase==='final'&&players.length)) celebrate()
+    if(result){
+      const points=game.querySelectorAll('.rank .points')
+      players.forEach((p,i)=>countUp(points[i],last?.players.find(o=>o.name===p.name)?.score,p.score))
+      countUp(game.querySelector('.score .points'),last?.score,score)
+    }
+  }
+  if(phase==='lobby'){
+    const rows=game.querySelectorAll('.rank')
+    players.forEach((p,i)=>{
+      if(!last?.players.some(o=>o.name===p.name))animate(rows[i],[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],320)
+    })
+  }
 }
+function podium(players){
+  const top=players.slice(0,3)
+  return '<div class="podium">'+top.map((p,i)=>{
+    const place=1+top.findIndex(o=>o.score===p.score)
+    return `<div style="--place:${place};order:${[2,1,3][i]}"><b>${escapeHTML(p.name)}</b><small>${p.score} pts</small><div>${place}</div></div>`
+  }).join('')+'</div>'
+}
+function reduced(){
+  return matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList.contains('still')
+}
+function animate(el,frames,duration){
+  if(!reduced())el.animate(frames,{duration,easing:'cubic-bezier(.2,.8,.2,1)'})
+}
+function countUp(el,from,to){
+  if(!el||from==null||from===to||reduced())return
+  const start=performance.now()
+  function step(t){
+    const x=Math.min(1,(t-start)/720)
+    el.textContent=Math.round(to-(to-from)*(1-x)**3)
+    if(x<1&&el.isConnected)requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+}
+function celebrate(){
+  if(reduced())return
+  for(let i=0;i<64;i++){
+    const bit=document.createElement('i')
+    bit.className='confetti'
+    bit.style.background=['#ffd565','#7bf4dc','#ff7197','#bda2ff','#89caff'][i%5]
+    document.body.append(bit)
+    const x=(Math.random()-.5)*112
+    const y=25+Math.random()*49
+    const frames=Array.from({length:25},(_,j)=>{
+      const t=j/24
+      return {transform:`translate(${x*t}vw,${(y+68)*t*t-2*y*t}vh) rotate(${t*900}deg) rotateY(${t*650}deg)`,opacity:Math.min(1,(1-t)*4)}
+    })
+    bit.animate(frames,{duration:1250+Math.random()*650,delay:Math.random()*120,fill:'both'}).onfinish=()=>bit.remove()
+  }
+}
+const motion=document.createElement('button')
+motion.className='motion'
+function setMotion(off){
+  document.body.classList.toggle('still',off)
+  motion.textContent=off?'Motion off':'Motion on'
+  motion.setAttribute('aria-pressed',String(!off))
+}
+setMotion(localStorage.getItem('still')==='yes')
+motion.onclick=()=>{
+  const off=!document.body.classList.contains('still')
+  setMotion(off)
+  localStorage.setItem('still',off?'yes':'no')
+  if(off) document.querySelectorAll('.confetti').forEach(b=>b.remove())
+}
+document.querySelector('main').append(motion)

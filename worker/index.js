@@ -74,7 +74,7 @@ export class QuizRoom {
         remaining:Math.max(0,s.end-now),pick:me?.pick,score:me?.score,
         players:s.players.map(({name,score})=>({name,score})).sort((a,b)=>b.score-a.score),
         count:s.players.filter(p=>p.pick!==null).length,
-        question:q&&{question:q.question,choices:q.choices,icon:q.icon,image:q.image,answer:s.phase==='result'?q.answer:undefined}})
+        question:q&&{seconds:q.seconds||30,question:q.question,choices:q.choices,icon:q.icon,image:q.image,answer:s.phase==='result'?q.answer:undefined}})
     })
   }
 }
