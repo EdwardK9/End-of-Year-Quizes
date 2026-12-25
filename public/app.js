@@ -78,15 +78,36 @@ function refreshSetup(message){
 }
 function importLinks(){
   const raw=game.querySelector('#batch').value
-  const urls=raw.match(/https?:\/\/[^\s<>\])"']+/gi)||[]
-  const ids=urls.map(videoId)
+  // Markdown may repeat a URL as the visible label. Use the destination once.
+  const plain=raw.replace(/\[[^\]\n]*\]\(\s*(https?:\/\/[^\s)]+)\s*\)/gi,' $1 ')
   const msg=game.querySelector('#clipNotice')
-  if(ids.length!==7||ids.some(id=>!id)||new Set(ids).size!==7){
-    msg.textContent='Paste seven different YouTube links in order. No changes made.'
+  const parts=plain.split(/\bslide\s*#?\s*(\d+)\b/i)
+  const links=text=>text.match(/https?:\/\/[^\s<>\])"']+/gi)||[]
+  let urls=links(plain)
+  if(parts.length>1){
+    const byQuestion=new Map()
+    for(let i=1;i<parts.length;i+=2){
+      const n=Number(parts[i])-1
+      const found=links(parts[i+1])
+      if(!slots.includes(n)||byQuestion.has(n)||found.length!==1){
+        msg.textContent='Use one link each for slides 6, 14, 21, 28, 36, 44 and 49. No changes made.'
+        return
+      }
+      byQuestion.set(n,found[0])
+    }
+    if(byQuestion.size!==slots.length||urls.length!==slots.length){
+      msg.textContent='Include all seven slide labels and one link per slide. No changes made.'
+      return
+    }
+    urls=slots.map(n=>byQuestion.get(n))
+  }
+  const ids=urls.map(videoId)
+  if(ids.length!==slots.length||ids.some(id=>!id)||new Set(ids).size!==slots.length){
+    msg.textContent='Paste seven different YouTube links. No changes made.'
     return
   }
   ids.forEach((id,i)=>assign(slots[i],id,startAt(urls[i])))
-  refreshSetup('Seven link formats checked. Playback depends on YouTube embedding permissions.')
+  refreshSetup('Seven links saved. Playback depends on YouTube embedding permissions.')
 }
 function startAt(url){
   const u=new URL(url)
@@ -133,7 +154,7 @@ function clipSetup(year,open=false){
   if(String(year)!=='2026')return ''
   return `<details id="videos" ${open?'open':''}>
     <summary>♫ &nbsp; Song rounds <span>${clips.size} / 7 linked</span></summary>
-    <p>Paste seven links in order, from Kahoot slides 6, 14, 21, 28, 36, 44 and 49. Titles stay hidden here. YouTube may show them during play.</p>
+    <p>Paste a numbered list with slide labels in any order, or seven plain links in slide order (6, 14, 21, 28, 36, 44, 49). Markdown links work too. Titles stay hidden here. YouTube may show them during play.</p>
     <textarea id="batch" rows="3" placeholder="Paste all seven YouTube links here" aria-label="Seven song links"></textarea>
     <div class="buttons"><button class="primary" id="import">Save seven links</button><button class="secondary" id="bulk">Choose local files</button></div>
     <p id="clipNotice" role="status"></p>
