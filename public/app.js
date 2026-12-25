@@ -26,15 +26,53 @@ sound.onclick=()=>{
 const clipSlots = {2026:[5,13,20,27,35]}
 const clips = new Map()
 let resumeTheme=false
+function videoId(raw){
+  try{
+    const url=new URL(raw.trim())
+    if(!['https:','http:'].includes(url.protocol))return ''
+    const host=url.hostname.replace(/^(www|m|music)\./,'')
+    const parts=url.pathname.split('/')
+    let id=''
+    if(host==='youtu.be')id=parts[1]
+    if(['youtube.com','youtube-nocookie.com'].includes(host)){
+      if(parts[1]==='watch')id=url.searchParams.get('v')
+      else if(['embed','shorts','live'].includes(parts[1]))id=parts[2]
+    }
+    return /^[a-zA-Z0-9_-]{11}$/.test(id||'')?id:''
+  }catch{return ''}
+}
+function saveLink(n){
+  const input=game.querySelector('#link'+n)
+  const id=videoId(input.value)
+  if(!id&&input.value.trim()){
+    input.setCustomValidity('Paste a YouTube video link')
+    input.reportValidity()
+    return
+  }
+  if(clips.has(n))URL.revokeObjectURL(clips.get(n))
+  clips.delete(n)
+  if(id)clips.set(n,'https://www.youtube-nocookie.com/embed/'+id)
+  sessionStorage.setItem('videos-'+state.code,JSON.stringify([...clips].filter(([,url])=>url.startsWith('https:'))))
+  input.value=''
+  input.placeholder=id?'✓ Link saved':'YouTube URL'
+  game.querySelector('#loaded').textContent=clips.size
+  game.querySelector('[data-slot="'+n+'"]').textContent='File'
+  game.querySelector('#clipNotice').textContent='Question '+n+(id?' saved.':' cleared.')
+}
+function videoWindow(clip){
+  if(!clip.startsWith('https:'))return '<video id="clip" playsinline controls aria-label="Music question video" style="display:block;width:100%;max-height:32vh;background:#100e21;border-radius:16px"></video><div id="videoHint" role="status"></div>'
+  return `<iframe title="Music question video" id="youtube" width="448" height="252" style="display:block;max-width:100%;margin:auto;border:0;border-radius:14px;background:#101020" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" src="${escapeHTML(clip)}?playsinline=1&amp;rel=0"></iframe>`
+}
+
 function clipSetup(year){
   const slots=clipSlots[year]||[]
   if(!slots.length)return ''
   return `<details style="margin:18px 0" id="videos" ${game.querySelector('#videos')?.open?'open':''}>
     <summary style="cursor:pointer">🎬 Music videos · <span id="loaded">${clips.size}</span> / ${slots.length}</summary>
-    <p>Choose videos on this device before starting. Use MP4 files named Q05, Q13, Q20, Q27 and Q35 to load them together. Refreshing clears them.</p>
-    <button type="button" class="secondary" id="bulk">Choose videos</button>
+    <p>Paste a YouTube link per question and press Save. Save an empty field to clear it. Links stay in this tab for the room. Use MP4 files named Q05, Q13, Q20, Q27 and Q35 to load them together. Refreshing clears local files.</p>
+    <button type="button" class="secondary" id="bulk">Choose local files</button>
     <p id="clipNotice" role="status"></p>
-    ${slots.map(n=>`<div class="row"><span>Question ${n}</span><button class="primary" data-slot="${n}">${clips.has(n)?'✓ Replace':'Add video'}</button></div>`).join('')}
+    ${slots.map(n=>`<div class="row"><label for="link${n}">Q${n}</label><input id="link${n}" style="flex:1;min-width:120px;margin:0" type="url" autocomplete="off" placeholder="${clips.has(n)?'✓ Video ready':'YouTube URL'}"><button class="primary" data-link="${n}">Save</button><button class="secondary" data-slot="${n}">File</button></div>`).join('')}
   </details>`
 }
 function chooseVideos(n){
@@ -62,13 +100,14 @@ function chooseVideos(n){
 }
 function updateVideo(url){
   const player=game.querySelector('#clip')
-  if(!url||!player){
+  if(!url){
     if(resumeTheme){resumeTheme=false;playTheme()}
     return
   }
   resumeTheme=!music.paused
   music.pause()
   sound.hidden=true
+  if(!player)return
   player.onerror=()=>{
     player.hidden=true
     game.querySelector('#videoHint').textContent='Video unavailable. Use the clue below.'
@@ -82,7 +121,12 @@ function updateVideo(url){
 
 const code=params.get('room')
 if(code) session=JSON.parse(sessionStorage.getItem('room'+code)||'null')
-if(session) send('view')
+if(session) {
+  for(const [n,url] of JSON.parse(sessionStorage.getItem('videos-'+code)||'[]')){
+    if(videoId(url))clips.set(n,'https://www.youtube-nocookie.com/embed/'+videoId(url))
+  }
+  send('view')
+}
 else if(params.has('join')||code) join()
 else home()
 
@@ -103,7 +147,9 @@ function join(){
   document.querySelector('#pin').value=params.get('join')||code||''
   game.querySelector('form').onsubmit=e=>{e.preventDefault();send('join',{name:document.querySelector('#name').value,code:document.querySelector('#pin').value})}
 }
+game.oninput=e=>e.target.setCustomValidity?.('')
 game.onclick=async e=>{
+  if(e.target.dataset.link)return saveLink(Number(e.target.dataset.link))
   if(e.target.id==='bulk')return chooseVideos()
   if(e.target.dataset.slot)return chooseVideos(Number(e.target.dataset.slot))
   const b=e.target.closest('[data-action]')
@@ -181,6 +227,7 @@ function tick(){
     if(active&&sec<=5&&sec>0) animate(clock,[{transform:'scale(1.24)'},{transform:'scale(1)'}],300)
   }
   if(!ms){
+    game.querySelector('#youtube')?.remove()
     const player=game.querySelector('#clip')
     if(player&&!player.paused)player.pause()
     game.querySelectorAll('.choice:enabled').forEach(el=>el.disabled=true)
@@ -227,15 +274,17 @@ function render(last){
     body=`<div class="row"><span>Question ${index+1} / ${total}</span><span class="icon">${escapeHTML(q.icon||'🎉')}</span>
       ${result?'<b>Answer</b>':'<b class="gold" id="clock"></b>'}</div>
       ${result?'':'<div class="track"><div></div></div>'}
-      ${clip?'<video id="clip" playsinline controls aria-label="Music question video" style="display:block;width:100%;max-height:32vh;background:#100e21;border-radius:16px"></video><div id="videoHint" role="status"></div>':q.image&&host?`<img alt="" src="${escapeHTML(q.image)}">`:''}
+      ${clip?videoWindow(clip):q.image&&host?`<img alt="" src="${escapeHTML(q.image)}">`:''}
       <h2 class="prompt">${escapeHTML(q.question)}</h2><div class="buttons">${options}</div>
       <div class="row summary"><p id="${host?'count':'feedback'}" role="status">${host?count+' / '+players.length+' answered':result?(pick===q.answer?'Correct! +100':pick==null?'Time’s up':'Unlucky!'):pick!=null?'✓ Locked in':remaining?'Tap your answer':'Time’s up'}</p>
       ${host?(result?button('next',index+1===total?'Final scores':'Next question →'):button('reveal','Reveal answer')): '<span class="score"><b class="points">'+score+'</b> pts</span>'}</div>
       ${result?'<h3>Leaderboard</h3>'+ranks:''}`
   }
+  const setup=game.querySelector('#videos')
   game.querySelector('#clip')?.pause()
   game.className=phase+(phase==='open'&&pick!=null?' locked':'')
   game.innerHTML=`<div class="panel"><div class="row brand"><span>${host?'HOST':'PLAYER'} · ${year}</span><span>PIN ${code}</span></div>${body}</div>`
+  if(setup&&phase==='lobby')game.querySelector('#videos')?.replaceWith(setup)
   updateVideo(clip)
   const fresh=last?.index!==index||last?.phase!==phase
   if(fresh&&phase==='open'){
