@@ -1,0 +1,16 @@
+name = "end-of-year-quiz"
+main = "worker/index.js"
+compatibility_date = "2025-10-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
+run_worker_first = ["/api/*"]
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "QuizRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["QuizRoom"]

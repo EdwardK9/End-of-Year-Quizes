@@ -1,0 +1,481 @@
+[
+  {
+    "question": "On New Year’s Day, The Traitors unveiled a Secret Traitor. What colour was their cloak?",
+    "choices": [
+      "White",
+      "Purple",
+      "Gold",
+      "Red"
+    ],
+    "answer": 3,
+    "seconds": 20,
+    "icon": "🏰"
+  },
+  {
+    "question": "Which two soaps collided in ITV’s Corriedale special?",
+    "choices": [
+      "Hollyoaks & EastEnders",
+      "Coronation Street & Hollyoaks",
+      "EastEnders & Emmerdale",
+      "Coronation Street & Emmerdale"
+    ],
+    "answer": 3,
+    "seconds": 20,
+    "icon": "📺"
+  },
+  {
+    "question": "Bonnie got a new gadget in Toy Story 5. What was Lilypad?",
+    "choices": [
+      "A smart speaker",
+      "A tablet",
+      "A games console",
+      "A robot dog"
+    ],
+    "answer": 1,
+    "seconds": 20,
+    "icon": "🧸"
+  },
+  {
+    "question": "Which country won the men’s World Cup in July?",
+    "choices": [
+      "Argentina",
+      "France",
+      "Portugal",
+      "Spain"
+    ],
+    "answer": 3,
+    "seconds": 20,
+    "icon": "🏆"
+  },
+  {
+    "question": "🎵 Name the singer. Her hit Man I Need led the UK’s biggest songs list after nine months of 2026.",
+    "choices": [
+      "Dua Lipa",
+      "Lola Young",
+      "Olivia Dean",
+      "RAYE"
+    ],
+    "answer": 2,
+    "seconds": 30,
+    "icon": "🎙️",
+    "image": "https://images.unsplash.com/photo-1522863602463-afebb8886ab2?ixid=M3wyODg1NTV8MHwxfHNlYXJjaHwxfHxzb3VsJTIwc2luZ2VyJTIwc2lsaG91ZXR0ZXxlbnwxfDB8fHwxNzk4MjExMDk5fDA&ixlib=rb-4.1.0&w=600"
+  },
+  {
+    "question": "Google really did release an AI model called Nano Banana 2 this year.",
+    "choices": [
+      "True",
+      "False"
+    ],
+    "answer": 0,
+    "seconds": 15,
+    "icon": "🤖"
+  },
+  {
+    "question": "Which animal missed out when the Bank of England picked four for its next banknotes in October?",
+    "choices": [
+      "European hedgehog",
+      "Atlantic puffin",
+      "Barn owl",
+      "Red squirrel"
+    ],
+    "answer": 3,
+    "seconds": 20,
+    "icon": "💷"
+  },
+  {
+    "question": "The Night Manager returned after a decade. Who was back as Jonathan Pine?",
+    "choices": [
+      "Richard Madden",
+      "Idris Elba",
+      "Tom Hiddleston",
+      "James Norton"
+    ],
+    "answer": 2,
+    "seconds": 20,
+    "icon": "🏨"
+  },
+  {
+    "question": "Artemis II took four people around the Moon. How many stepped onto its surface?",
+    "choices": [
+      "None",
+      "Two",
+      "One",
+      "Four"
+    ],
+    "answer": 0,
+    "seconds": 20,
+    "icon": "🚀"
+  },
+  {
+    "question": "What’s the name of the fashion magazine in The Devil Wears Prada 2?",
+    "choices": [
+      "Catwalk",
+      "Couture",
+      "Vogue",
+      "Runway"
+    ],
+    "answer": 3,
+    "seconds": 20,
+    "icon": "👠"
+  },
+  {
+    "question": "In May, voters elected members of the Senedd. Where were they voting?",
+    "choices": [
+      "Northern Ireland",
+      "London",
+      "Scotland",
+      "Wales"
+    ],
+    "answer": 3,
+    "seconds": 20,
+    "icon": "🗳️"
+  },
+  {
+    "question": "Which city got to host the BRIT Awards for the first time in 2026?",
+    "choices": [
+      "Birmingham",
+      "Leeds",
+      "Liverpool",
+      "Manchester"
+    ],
+    "answer": 3,
+    "seconds": 20,
+    "icon": "🎤"
+  },
+  {
+    "question": "🎵 Guess the title. Harry Styles’ January comeback single shares its name with a camera lens opening.",
+    "choices": [
+      "Aperture",
+      "Exposure",
+      "Shutter",
+      "Focus"
+    ],
+    "answer": 0,
+    "seconds": 30,
+    "icon": "📸"
+  },
+  {
+    "question": "How many teams started the 2026 men’s World Cup, up from 32 in 2022?",
+    "choices": [
+      "40",
+      "36",
+      "48",
+      "64"
+    ],
+    "answer": 2,
+    "seconds": 20,
+    "icon": "⚽"
+  },
+  {
+    "question": "Which Bridgerton sibling fell for the mysterious Lady in Silver in series four?",
+    "choices": [
+      "Benedict",
+      "Gregory",
+      "Colin",
+      "Anthony"
+    ],
+    "answer": 0,
+    "seconds": 20,
+    "icon": "🎭"
+  },
+  {
+    "question": "Apple put an A18 Pro in the MacBook Neo. Which product family had already used that chip?",
+    "choices": [
+      "AirPods",
+      "iPhone",
+      "Apple TV",
+      "Apple Watch"
+    ],
+    "answer": 1,
+    "seconds": 20,
+    "icon": "💻"
+  },
+  {
+    "question": "Which film won the Oscar for Best Original Song with Golden in March?",
+    "choices": [
+      "KPop Demon Hunters",
+      "Zootropolis 2",
+      "Sinners",
+      "Wicked: For Good"
+    ],
+    "answer": 0,
+    "seconds": 20,
+    "icon": "🎶"
+  },
+  {
+    "question": "The US celebrated a big birthday on 4 July. How many years since the Declaration of Independence?",
+    "choices": [
+      "300",
+      "225",
+      "200",
+      "250"
+    ],
+    "answer": 3,
+    "seconds": 20,
+    "icon": "🎆"
+  },
+  {
+    "question": "Which city did Tommy Shelby return to in the 2026 Peaky Blinders film, The Immortal Man?",
+    "choices": [
+      "Birmingham",
+      "Manchester",
+      "London",
+      "Liverpool"
+    ],
+    "answer": 0,
+    "seconds": 20,
+    "icon": "🎩"
+  },
+  {
+    "question": "🎵 Which hit did Dave and Tems take to UK No. 1? The title sounds like a way to end a drought.",
+    "choices": [
+      "Waterfall",
+      "Make It Rain",
+      "Raindance",
+      "Thunder"
+    ],
+    "answer": 2,
+    "seconds": 30,
+    "icon": "🌧️"
+  },
+  {
+    "question": "What was frozen across England in March, giving commuters a break?",
+    "choices": [
+      "Regulated rail fares",
+      "Petrol prices",
+      "All car park charges",
+      "The cost of a new bike"
+    ],
+    "answer": 0,
+    "seconds": 20,
+    "icon": "🧊"
+  },
+  {
+    "question": "Which TWO places gave the 2026 Winter Olympics their name?",
+    "choices": [
+      "Milan and Venice",
+      "Milan and Cortina",
+      "Cortina and Verona",
+      "Rome and Turin"
+    ],
+    "answer": 1,
+    "seconds": 20,
+    "icon": "🎿"
+  },
+  {
+    "question": "Who played Odysseus on the long journey home in Christopher Nolan’s The Odyssey?",
+    "choices": [
+      "Matt Damon",
+      "Tom Holland",
+      "Robert Pattinson",
+      "Pedro Pascal"
+    ],
+    "answer": 0,
+    "seconds": 20,
+    "icon": "⛵"
+  },
+  {
+    "question": "In January, OpenAI introduced a dedicated ChatGPT space for which topic?",
+    "choices": [
+      "Health",
+      "Fashion",
+      "Football",
+      "Gardening"
+    ],
+    "answer": 0,
+    "seconds": 20,
+    "icon": "💬"
+  },
+  {
+    "question": "What sort of creature was Finnie, Glasgow’s Commonwealth Games mascot?",
+    "choices": [
+      "A unicorn",
+      "A stag",
+      "A Highland cow",
+      "A haggis with legs"
+    ],
+    "answer": 0,
+    "seconds": 20,
+    "icon": "🥇"
+  },
+  {
+    "question": "Which country hosted the COP31 climate talks in Antalya in November?",
+    "choices": [
+      "Greece",
+      "Brazil",
+      "Türkiye",
+      "Egypt"
+    ],
+    "answer": 2,
+    "seconds": 20,
+    "icon": "🌍"
+  },
+  {
+    "question": "🎵 Name the singer. Who duetted with Olivia Dean on the record-breaking UK No. 1 Rein Me In?",
+    "choices": [
+      "Noah Kahan",
+      "Ed Sheeran",
+      "Sam Fender",
+      "Lewis Capaldi"
+    ],
+    "answer": 2,
+    "seconds": 30,
+    "icon": "🎸"
+  },
+  {
+    "question": "Which superhero got a Brand New Day at the cinema this summer?",
+    "choices": [
+      "Superman",
+      "Spider-Man",
+      "Batman",
+      "Black Panther"
+    ],
+    "answer": 1,
+    "seconds": 20,
+    "icon": "🦸"
+  },
+  {
+    "question": "If an AI confidently invents a book that never existed, what’s that usually called?",
+    "choices": [
+      "A hallucination",
+      "A firewall",
+      "A deepfake",
+      "A CAPTCHA"
+    ],
+    "answer": 0,
+    "seconds": 20,
+    "icon": "📚"
+  },
+  {
+    "question": "Which team knocked England out of the men’s World Cup in the semi-finals?",
+    "choices": [
+      "Brazil",
+      "Argentina",
+      "Spain",
+      "Germany"
+    ],
+    "answer": 1,
+    "seconds": 20,
+    "icon": "🥅"
+  },
+  {
+    "question": "What rose to £12.71 an hour in the UK in April for workers aged 21 and over?",
+    "choices": [
+      "Statutory overtime bonus",
+      "National Living Wage",
+      "London congestion charge",
+      "Apprentice minimum rate"
+    ],
+    "answer": 1,
+    "seconds": 20,
+    "icon": "🪙"
+  },
+  {
+    "question": "What passed directly between Earth and the Sun during August’s total solar eclipse?",
+    "choices": [
+      "Mercury",
+      "Venus",
+      "The Moon",
+      "Mars"
+    ],
+    "answer": 2,
+    "seconds": 20,
+    "icon": "☀️"
+  },
+  {
+    "question": "In The Traitors, where do players sit to vote someone out?",
+    "choices": [
+      "The Turret",
+      "The Round Table",
+      "The Armoury",
+      "The Breakfast Room"
+    ],
+    "answer": 1,
+    "seconds": 20,
+    "icon": "🕯️"
+  },
+  {
+    "question": "Which word did Oxford pick as its 2026 Word of the Year?",
+    "choices": [
+      "Rage bait",
+      "Brain rot",
+      "Slopaganda",
+      "Rizz"
+    ],
+    "answer": 2,
+    "seconds": 20,
+    "icon": "📖"
+  },
+  {
+    "question": "🎵 Name the GTA VI launch trailer hit by Justice and friends. Think petals and a storm.",
+    "choices": [
+      "Storm over Vice City",
+      "Eye of the Hurricane",
+      "Flower in a Hurricane",
+      "Flowers on the Beach"
+    ],
+    "answer": 2,
+    "seconds": 30,
+    "icon": "🎮"
+  },
+  {
+    "question": "Which film took Best Picture at the 2026 Oscars?",
+    "choices": [
+      "Marty Supreme",
+      "Sinners",
+      "Hamnet",
+      "One Battle After Another"
+    ],
+    "answer": 3,
+    "seconds": 20,
+    "icon": "🎬"
+  },
+  {
+    "question": "António Guterres ends a decade as Secretary-General this December. Which organisation has he led?",
+    "choices": [
+      "NATO",
+      "The European Commission",
+      "The Commonwealth",
+      "The United Nations"
+    ],
+    "answer": 3,
+    "seconds": 20,
+    "icon": "🌐"
+  },
+  {
+    "question": "Which of these happened FIRST in 2026?",
+    "choices": [
+      "The Oscars ceremony",
+      "The Winter Olympics opened",
+      "The men’s World Cup kicked off",
+      "The Glasgow Commonwealth Games opened"
+    ],
+    "answer": 1,
+    "seconds": 30,
+    "icon": "📅"
+  },
+  {
+    "question": "Christmas Day falls on a Friday this year. When’s the substitute Boxing Day bank holiday in England?",
+    "choices": [
+      "Saturday 26 December",
+      "Sunday 27 December",
+      "Tuesday 29 December",
+      "Monday 28 December"
+    ],
+    "answer": 3,
+    "seconds": 20,
+    "icon": "🎁"
+  },
+  {
+    "question": "Christmas Day 2026 is a Friday. Which day of the week will Christmas Day 2028 fall on?",
+    "choices": [
+      "Saturday",
+      "Sunday",
+      "Monday",
+      "Tuesday"
+    ],
+    "answer": 2,
+    "seconds": 30,
+    "icon": "🎄"
+  }
+]
