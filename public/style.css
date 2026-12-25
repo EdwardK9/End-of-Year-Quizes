@@ -64,3 +64,37 @@ body{background-attachment:fixed}
 .still *{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.motion{display:none}}
 .sound[hidden]{display:none}
+
+/* Media stage and host controls */
+#videos{border:1px solid #ffffff26;background:#15142c99;border-radius:16px;margin:20px 0;padding:16px}
+#videos summary{cursor:pointer;font-weight:800}
+#videos summary span,.type{color:#9be7dc;font-size:.82rem;font-weight:800;letter-spacing:.06em}
+#videos summary span{float:right}
+#videos small,.screen small{color:#cfcae7;line-height:1.5}
+#videos textarea{width:100%;resize:vertical;font:inherit;color:white;background:#211d3d;padding:12px;border:1px solid #ffffff40;border-radius:12px}
+#videos input::placeholder,#videos textarea::placeholder{color:#c6bfde}
+.slot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid #ffffff20;margin-top:12px;padding-top:12px}
+.slot input,.slot label{margin:0;font-size:.85rem}
+.slot>input{flex:1;min-width:110px;padding:11px}
+.slot>label:first-child{width:110px}
+.slot button{min-height:40px;padding:8px 12px;font-size:.85rem}
+.offset input{padding:9px;width:78px}
+#clipNotice{color:#ffda82}
+.stage.visual{display:grid;grid-template-columns: minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center}
+.stage.visual h2{font-size:clamp(1.35rem,2.3vw,2.1rem);margin:10px 0}
+.stage img{height:clamp(175px,26vh,280px);border-radius:18px}
+.screen{min-width:0;text-align:center}
+.screen iframe,.screen video{width:100%;aspect-ratio:16/9;min-height:200px;border:none;border-radius:14px;background:#0f0d22}
+.screen small{display:block;margin-top:5px;font-size:.78rem}
+.wrap:has(.stage){width:min(1100px,94vw);padding-top:2vh}
+.wrap:has(.stage) .panel{margin-top:14px;padding:clamp(16px,2.6vw,32px)}
+.wrap:has(.stage) .row{padding:4px 0}
+.wrap:has(.stage) .summary{margin-top:15px}
+@media(max-width:760px){
+ .stage.visual{grid-template-columns:1fr;gap:10px}
+ .stage img{height:clamp(90px,17vh,160px)}
+ .stage.visual h2{font-size:1.25rem;margin:4px 0}
+ .slot>label:first-child{width:100%}
+ #videos summary span{display:block;float:none;margin-top:6px}
+ .screen iframe,.screen video{max-height:30vh}
+}

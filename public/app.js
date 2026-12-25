@@ -23,115 +23,182 @@ sound.onclick=()=>{
   if(music.paused){localStorage.setItem('muted','no');playTheme()}
   else{localStorage.setItem('muted','yes');music.pause()}
 }
-const clipSlots = {2026:[5,13,20,27,35]}
-const clips = new Map()
+const slots=[5,13,20,27,35,43,48]
+const clips=new Map()
+const offsets=new Map()
+const storageKey='eoy:2026:clips'
 let resumeTheme=false
 function videoId(raw){
   try{
-    const url=new URL(raw.trim())
-    if(!['https:','http:'].includes(url.protocol))return ''
-    const host=url.hostname.replace(/^(www|m|music)\./,'')
-    const parts=url.pathname.split('/')
-    let id=''
-    if(host==='youtu.be')id=parts[1]
-    if(['youtube.com','youtube-nocookie.com'].includes(host)){
-      if(parts[1]==='watch')id=url.searchParams.get('v')
-      else if(['embed','shorts','live'].includes(parts[1]))id=parts[2]
-    }
+    const u=new URL(raw)
+    const host=u.hostname.replace(/^(www|m|music)\./,'')
+    if(!['https:','http:'].includes(u.protocol))return ''
+    const [,kind,value]=u.pathname.split('/')
+    const id=host==='youtu.be'?kind:
+      ['youtube.com','youtube-nocookie.com'].includes(host)?
+        kind==='watch'?u.searchParams.get('v'):['shorts','embed','live'].includes(kind)?value:'':''
     return /^[a-zA-Z0-9_-]{11}$/.test(id||'')?id:''
   }catch{return ''}
 }
-function saveLink(n){
-  const input=game.querySelector('#link'+n)
-  const id=videoId(input.value)
-  if(!id&&input.value.trim()){
-    input.setCustomValidity('Paste a YouTube video link')
-    input.reportValidity()
+function restoreClips(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(storageKey)||'[]')
+    for(const [n,id,t] of saved){
+      if(slots.includes(n)&&/^[\w-]{11}$/.test(id)){
+        clips.set(n,id)
+        offsets.set(n,Math.max(0,parseInt(t)||0))
+      }
+    }
+    if(!saved.length&&code){
+      for(const [n,url] of JSON.parse(sessionStorage.getItem('videos-'+code)||'[]')){
+        if(slots.includes(n)&&videoId(url))clips.set(n,videoId(url))
+      }
+    }
+  }catch{notice.textContent='Could not restore saved clips.'}
+}
+function persist(){
+  const links=slots.filter(n=>clips.has(n)&&!clips.get(n).startsWith('blob:'))
+  localStorage.setItem(storageKey,JSON.stringify(links.map(n=>[n,clips.get(n),offsets.get(n)||0])))
+  sessionStorage.removeItem('videos-'+state.code)
+}
+function assign(n,value,start=0){
+  const prev=clips.get(n)
+  if(prev?.startsWith('blob:'))URL.revokeObjectURL(prev)
+  if(value)clips.set(n,value)
+  else clips.delete(n)
+  offsets.set(n,start)
+}
+function refreshSetup(message){
+  const setup=game.querySelector('#videos')
+  if(!setup)return
+  setup.open=true
+  setup.outerHTML=clipSetup(state.year,true)
+  game.querySelector('#clipNotice').textContent=message
+  try{persist()}catch{game.querySelector('#clipNotice').textContent+=' Browser storage unavailable. Keep this tab open.'}
+}
+function importLinks(){
+  const raw=game.querySelector('#batch').value
+  const urls=raw.match(/https?:\/\/[^\s<>\])"']+/gi)||[]
+  const ids=urls.map(videoId)
+  const msg=game.querySelector('#clipNotice')
+  if(ids.length!==7||ids.some(id=>!id)||new Set(ids).size!==7){
+    msg.textContent='Paste seven different YouTube links in order. No changes made.'
     return
   }
-  if(clips.has(n))URL.revokeObjectURL(clips.get(n))
-  clips.delete(n)
-  if(id)clips.set(n,'https://www.youtube-nocookie.com/embed/'+id)
-  sessionStorage.setItem('videos-'+state.code,JSON.stringify([...clips].filter(([,url])=>url.startsWith('https:'))))
-  input.value=''
-  input.placeholder=id?'✓ Link saved':'YouTube URL'
-  game.querySelector('#loaded').textContent=clips.size
-  game.querySelector('[data-slot="'+n+'"]').textContent='File'
-  game.querySelector('#clipNotice').textContent='Question '+n+(id?' saved.':' cleared.')
+  ids.forEach((id,i)=>assign(slots[i],id,startAt(urls[i])))
+  refreshSetup('Seven link formats checked. Playback depends on YouTube embedding permissions.')
 }
-function videoWindow(clip){
-  if(!clip.startsWith('https:'))return '<video id="clip" playsinline controls aria-label="Music question video" style="display:block;width:100%;max-height:32vh;background:#100e21;border-radius:16px"></video><div id="videoHint" role="status"></div>'
-  return `<iframe title="Music question video" id="youtube" width="448" height="252" style="display:block;max-width:100%;margin:auto;border:0;border-radius:14px;background:#101020" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" src="${escapeHTML(clip)}?playsinline=1&amp;rel=0"></iframe>`
+function startAt(url){
+  const u=new URL(url)
+  const t=u.searchParams.get('start')||u.searchParams.get('t')||'0'
+  const m=t.match(/^(?:(\d+)h)?(?:(\d+)m)?(\d*)s?$/)
+  return m?Math.min(86400,3600*Number(m[1]||0)+60*Number(m[2]||0)+Number(m[3])):0
 }
-
-function clipSetup(year){
-  const slots=clipSlots[year]||[]
-  if(!slots.length)return ''
-  return `<details style="margin:18px 0" id="videos" ${game.querySelector('#videos')?.open?'open':''}>
-    <summary style="cursor:pointer">🎬 Music videos · <span id="loaded">${clips.size}</span> / ${slots.length}</summary>
-    <p>Paste a YouTube link per question and press Save. Save an empty field to clear it. Links stay in this tab for the room. Use MP4 files named Q05, Q13, Q20, Q27 and Q35 to load them together. Refreshing clears local files.</p>
-    <button type="button" class="secondary" id="bulk">Choose local files</button>
+function saveLink(n){
+  const input=game.querySelector('#link'+n)
+  const raw=input.value.trim()
+  const id=videoId(raw)
+  if(!id){input.setCustomValidity('Paste a valid YouTube video link');input.reportValidity();return}
+  assign(n,id,startAt(raw))
+  refreshSetup('Link saved for question '+n+'.')
+}
+let demoTimer
+let demoResume=false
+const demo=new Audio()
+function finishDemo(){
+  if(!demoTimer)return
+  clearTimeout(demoTimer)
+  demoTimer=null
+  demo.pause()
+  const btn=game.querySelector('#demo')
+  if(btn)btn.textContent='Test speakers'
+  if(demoResume)playTheme()
+  sound.hidden=false
+}
+function soundCheck(){
+  if(demoTimer)return finishDemo()
+  demoResume=!music.paused
+  music.pause()
+  sound.hidden=true
+  demo.src='/theme.mp3'
+  demo.volume=.45
+  game.querySelector('#demo').textContent='Stop test'
+  demoTimer=setTimeout(finishDemo,5000)
+  demo.play().catch(()=>{
+    finishDemo()
+    notice.textContent='Audio could not start. Check your browser’s sound settings.'
+  })
+}
+function clipSetup(year,open=false){
+  if(String(year)!=='2026')return ''
+  return `<details id="videos" ${open?'open':''}>
+    <summary>♫ &nbsp; Song rounds <span>${clips.size} / 7 linked</span></summary>
+    <p>Paste seven links in order, from Kahoot slides 6, 14, 21, 28, 36, 44 and 49. Titles stay hidden here. YouTube may show them during play.</p>
+    <textarea id="batch" rows="3" placeholder="Paste all seven YouTube links here" aria-label="Seven song links"></textarea>
+    <div class="buttons"><button class="primary" id="import">Save seven links</button><button class="secondary" id="bulk">Choose local files</button></div>
     <p id="clipNotice" role="status"></p>
-    ${slots.map(n=>`<div class="row"><label for="link${n}">Q${n}</label><input id="link${n}" style="flex:1;min-width:120px;margin:0" type="url" autocomplete="off" placeholder="${clips.has(n)?'✓ Video ready':'YouTube URL'}"><button class="primary" data-link="${n}">Save</button><button class="secondary" data-slot="${n}">File</button></div>`).join('')}
+    <small>Links are saved in this browser. Local audio or video stays in this tab. Name files Q05, Q13, Q20, Q27, Q35, Q43 and Q48. Missing clips use text clues.</small>
+    ${slots.map(n=>`<div class="slot">
+      <label for="link${n}">Q${n} · Slide ${n+1}</label>
+      <input id="link${n}" type="url" autocomplete="off" placeholder="${clips.has(n)?'✓ Added':'YouTube URL'}">
+      <button class="primary" data-link="${n}">Save</button><button class="secondary" data-slot="${n}">File</button>
+      ${clips.has(n)?`<label class="offset">Start (sec) <input type="number" min="0" max="86400" value="${offsets.get(n)||0}" data-time="${n}"></label><button data-clear="${n}">Clear</button>`:''}
+    </div>`).join('')}
+    <button class="secondary" id="demo">Test speakers</button> <small>5 seconds of the quiz theme</small>
+    <p>Clips run for up to 25 seconds. The eight other video questions are already linked.</p>
   </details>`
 }
 function chooseVideos(n){
   const input=document.createElement('input')
   input.type='file'
-  input.accept='video/*'
+  input.accept='video/*,audio/*'
   input.multiple=!n
   input.onchange=()=>{
     let skipped=0
     for(const file of input.files){
       const number=n||Number(file.name.match(/^q?0*(\d+)(?=[ ._-])/i)?.[1])
-      if(!clipSlots[state.year]?.includes(number)){skipped++;continue}
-      if(clips.has(number))URL.revokeObjectURL(clips.get(number))
-      clips.set(number,URL.createObjectURL(file))
-      const button=game.querySelector('[data-slot="'+number+'"]')
-      if(button)button.textContent='✓ Replace'
+      if(!slots.includes(number)){skipped++;continue}
+      assign(number,URL.createObjectURL(file))
     }
-    const loaded=game.querySelector('#loaded')
-    if(loaded){
-      loaded.textContent=clips.size
-      game.querySelector('#clipNotice').textContent=skipped?'Some names did not match. Add those videos individually.':''
-    }
+    refreshSetup(skipped?'Some names did not match. Add those files individually.':'Local media ready.')
   }
   input.click()
 }
+function videoWindow(clip,n){
+  const start=offsets.get(n)||0
+  const local=clip.startsWith('blob:')
+  const player=local?'<video id="clip" playsinline controls aria-label="Song clip"></video>':
+    `<iframe title="Question video" id="youtube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(clip)}?autoplay=1&amp;playsinline=1&amp;rel=0&amp;start=${start}&amp;end=${start+25}"></iframe>`
+  return `<section class="screen">${player}<small id="videoHint">If playback is blocked, press play or use the clue.</small></section>`
+}
 function updateVideo(url){
-  const player=game.querySelector('#clip')
   if(!url){
     if(resumeTheme){resumeTheme=false;playTheme()}
     return
   }
-  resumeTheme=!music.paused
+  resumeTheme=resumeTheme||!music.paused
   music.pause()
   sound.hidden=true
+  const player=game.querySelector('#clip')
   if(!player)return
-  player.onerror=()=>{
-    player.hidden=true
-    game.querySelector('#videoHint').textContent='Video unavailable. Use the clue below.'
-  }
+  const hint=game.querySelector('#videoHint')
+  const start=offsets.get(state.index+1)||0
+  player.onerror=()=>{player.hidden=true;hint.textContent='Clip unavailable. Use the clue.'}
+  player.onloadedmetadata=()=>{if(start<player.duration)player.currentTime=start}
+  player.ontimeupdate=()=>{if(player.currentTime>=start+25)player.pause()}
   player.src=url
-  player.play().catch(()=>{
-    if(player.isConnected&&!player.error)game.querySelector('#videoHint').textContent='Press play on the video to start.'
-  })
-  player.onplaying=()=>{if(player.isConnected)game.querySelector('#videoHint').textContent=''}
+  player.play().catch(()=>{hint.textContent='Press play to start.'})
+  player.onplaying=()=>{hint.textContent=''}
 }
-
 const code=params.get('room')
 if(code) session=JSON.parse(sessionStorage.getItem('room'+code)||'null')
-if(session) {
-  for(const [n,url] of JSON.parse(sessionStorage.getItem('videos-'+code)||'[]')){
-    if(videoId(url))clips.set(n,'https://www.youtube-nocookie.com/embed/'+videoId(url))
-  }
-  send('view')
-}
+restoreClips()
+if(session)send('view')
 else if(params.has('join')||code) join()
 else home()
 
 async function home(){
-  game.innerHTML=`<header><h1>What a <span>year!</span></h1><p class="lead">The family quiz for the bits you swear you remember.</p></header>
+  game.innerHTML=`<header><h1>What a <span>year!</span></h1><p class="lead">One big screen. A phone each. Who remembers the most?</p></header>
   <div class="panel"><label for="year">Quiz year</label><select id="year"></select>
   <div class="buttons">${button('create','Host a game')}${button('joinForm','Join a game','secondary')}</div></div>
   <footer>TV &nbsp; • &nbsp; Film &nbsp; • &nbsp; Music &nbsp; • &nbsp; News &nbsp; • &nbsp; Tech</footer>`
@@ -148,13 +215,26 @@ function join(){
   game.querySelector('form').onsubmit=e=>{e.preventDefault();send('join',{name:document.querySelector('#name').value,code:document.querySelector('#pin').value})}
 }
 game.oninput=e=>e.target.setCustomValidity?.('')
+game.onchange=e=>{
+  if(e.target.dataset.time){
+    const n=Number(e.target.dataset.time)
+    const t=Math.min(86400,Math.max(0,parseInt(e.target.value)||0))
+    e.target.value=t
+    offsets.set(n,t)
+    persist()
+  }
+}
 game.onclick=async e=>{
+  if(e.target.id==='demo')return soundCheck()
+  if(e.target.id==='import')return importLinks()
+  if(e.target.dataset.clear){assign(Number(e.target.dataset.clear),null);return refreshSetup('Clip cleared.')}
   if(e.target.dataset.link)return saveLink(Number(e.target.dataset.link))
   if(e.target.id==='bulk')return chooseVideos()
   if(e.target.dataset.slot)return chooseVideos(Number(e.target.dataset.slot))
   const b=e.target.closest('[data-action]')
   if(!b)return
   const a=b.dataset.action
+  if(a==='next')finishDemo()
   if(a==='create'&&localStorage.getItem('muted')!=='yes')playTheme()
   if(a==='joinForm')return join()
   if(a==='copy'){
@@ -227,7 +307,11 @@ function tick(){
     if(active&&sec<=5&&sec>0) animate(clock,[{transform:'scale(1.24)'},{transform:'scale(1)'}],300)
   }
   if(!ms){
-    game.querySelector('#youtube')?.remove()
+    const screen=game.querySelector('.screen')
+    if(screen){
+      screen.closest('.stage')?.classList.remove('visual')
+      screen.remove()
+    }
     const player=game.querySelector('#clip')
     if(player&&!player.paused)player.pause()
     game.querySelectorAll('.choice:enabled').forEach(el=>el.disabled=true)
@@ -242,7 +326,7 @@ setInterval(tick,80)
 function render(last){
   const {phase,host,code,players,index,total,question:q,count,pick,score,remaining,year}=state
   const result=phase==='result'
-  sound.hidden=!host
+  sound.hidden=!host||!!demoTimer
   if(!host&&!music.paused)music.pause()
   if(host){
     musicLabel()
@@ -258,7 +342,7 @@ function render(last){
       <span>${phase==='lobby'?'Ready':(rise>0?'<em>↑ '+rise+'</em> ':'')+'<b class="points">'+p.score+'</b> pts'}</span></div>`
   }).join('')
   const invite=`<a href="/?join=${code}" target="_blank" rel="noopener">Play along in a new tab ↗</a>`
-  const clip=host&&phase==='open'&&remaining>0&&clips.get(index+1)
+  const clip=host&&phase==='open'&&remaining>0&&(q.video||(q.song&&clips.get(index+1)))
   let body=''
   if(phase==='lobby'){
     body=`<div class="center"><p>${host?'Join at '+escapeHTML(location.host)+' with PIN':'You’re in! Game PIN'}</p>
@@ -274,8 +358,10 @@ function render(last){
     body=`<div class="row"><span>Question ${index+1} / ${total}</span><span class="icon">${escapeHTML(q.icon||'🎉')}</span>
       ${result?'<b>Answer</b>':'<b class="gold" id="clock"></b>'}</div>
       ${result?'':'<div class="track"><div></div></div>'}
-      ${clip?videoWindow(clip):q.image&&host?`<img alt="" src="${escapeHTML(q.image)}">`:''}
-      <h2 class="prompt">${escapeHTML(q.question)}</h2><div class="buttons">${options}</div>
+      <div class="stage ${clip||q.image?'visual':''}">
+      ${clip?videoWindow(clip,index+1):q.image?`<img alt="" src="${escapeHTML(q.image)}">`:''}
+      <div>${q.song||q.video?`<span class="type">${q.song?'♫ MUSIC ROUND':'▶ SCREEN ROUND'}</span>`:''}
+      <h2 class="prompt">${escapeHTML(q.question)}</h2></div></div><div class="buttons">${options}</div>
       <div class="row summary"><p id="${host?'count':'feedback'}" role="status">${host?count+' / '+players.length+' answered':result?(pick===q.answer?'Correct! +100':pick==null?'Time’s up':'Unlucky!'):pick!=null?'✓ Locked in':remaining?'Tap your answer':'Time’s up'}</p>
       ${host?(result?button('next',index+1===total?'Final scores':'Next question →'):button('reveal','Reveal answer')): '<span class="score"><b class="points">'+score+'</b> pts</span>'}</div>
       ${result?'<h3>Leaderboard</h3>'+ranks:''}`
@@ -285,6 +371,11 @@ function render(last){
   game.className=phase+(phase==='open'&&pick!=null?' locked':'')
   game.innerHTML=`<div class="panel"><div class="row brand"><span>${host?'HOST':'PLAYER'} · ${year}</span><span>PIN ${code}</span></div>${body}</div>`
   if(setup&&phase==='lobby')game.querySelector('#videos')?.replaceWith(setup)
+  const photo=game.querySelector('.stage img')
+  if(photo){
+    photo.onerror=()=>{photo.parentElement.classList.remove('visual');photo.remove()}
+    if(photo.complete&&!photo.naturalWidth)photo.onerror()
+  }
   updateVideo(clip)
   const fresh=last?.index!==index||last?.phase!==phase
   if(fresh&&phase==='open'){

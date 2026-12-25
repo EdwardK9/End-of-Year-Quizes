@@ -11,7 +11,13 @@ A family quiz for a shared screen and phones. The host chooses a year, shares th
 
 ## Playing
 
-Keep the host tab open. Refreshing that tab restores the session. Rooms expire 24 hours after creation. Use a nickname. Anyone with the site URL can start a room, and anyone with a PIN can join. This is intended for small family games. Public repository files include spoilers. Music questions use text clues. Images are optional.
+Keep the host tab open. Refreshing that tab restores the session. Rooms expire 24 hours after creation. Use a nickname. Anyone with the site URL can start a room, and anyone with a PIN can join. This is intended for small family games. Public repository files include spoilers. The 2026 pack has 55 questions. Forty use remote photos and eight have YouTube video links. The seven song questions also work from text clues.
+
+## Song rounds
+
+In the host lobby, expand Song rounds. Paste seven YouTube links in quiz order (5, 13, 20, 27, 35, 43, 48) and save. The equivalent Kahoot slides are 6, 14, 21, 28, 36, 44 and 49. You can also add a single URL or choose audio or video files. Start times are in seconds. Links and offsets are remembered in local browser storage on this device. Use Clear to remove a saved link. Files stay local and must be selected again on refresh.
+
+The host requests up to 25 seconds of playback in each 30-second media round. YouTube may display titles, block a video or require a click. Use local audio for a round without visual spoilers. Players get the question and choices on their own screens. The background theme pauses for clips. Save seven links checks URL format and duplicates only.
 
 ## New editions
 
